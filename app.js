@@ -44,9 +44,10 @@ function format(x,values={},rich=false){
 const samples=x=>Object.fromEntries(keys(x).map(k=>[k,x.example[k][L]]))
 const badge=x=>{let a=cats[x.category];return '<span class="tag" style="--chip:#'+a[3]+';--label:#'+a[4]+'">'+icon(a[2])+a[L]+'</span><span class="number">#'+String(x.id).padStart(3,'0')+'</span>'}
 function notify(s){let a=$('#toast');($('#modal').open?$('#panel'):document.body).append(a);a.textContent=s;clearTimeout(timer);timer=setTimeout(()=>a.textContent='',2100)}
-async function copy(s){
+async function copy(s,source){
  try{await navigator.clipboard.writeText(s)}catch{
  let el=document.createElement('textarea');el.value=s;($('#modal').open?$('#panel'):document.body).append(el);el.select();let ok=false;try{ok=document.execCommand('copy')}catch{}el.remove();if(!ok){prompt(tr('请手动复制','Copy manually'),s);return}}
+ if(source && source.isConnected && $('#modal').open && firstCopyInvite())return
  notify(tr('已复制到剪贴板','Copied to clipboard'))
 }
 function drawTheme(){
@@ -133,7 +134,10 @@ function openHook(x){
  out.oninput=remember
  $('#try').onclick=()=>{if((Object.values(v).some(Boolean)||out.value!==format(x,v))&&!confirm(tr('用示例替换这份草稿？','Replace your draft with the example?')))return;inputs.forEach(b=>{let k=b.dataset.key;b.value=v[k]=sample[k]});out.value=format(x,v);remember()}
  $('#rebuild').onclick=()=>{out.value=format(x,v);remember()}
- $('#take').onclick=()=>copy(out.value)
+ $('#take').onclick=e=>{
+  if(!out.value.trim()){out.focus();return}
+  copy(out.value,e.currentTarget)
+ }
  $('#share').onclick=()=>copy(location.href.split('#')[0]+'#hook-'+x.id+(L?'-en':'-zh'))
  $('#ai').onclick=()=>copy(tr('请用「'+a[0]+'」为这段内容写 3 个自然的中文开头，每个再接一句具体的正文。参考句式：'+format(x)+'。我的草稿：'+out.value+'\n'+a[5]+' 不虚构经历、数据或效果。方括号中的内容如未填写，请先向我确认。','Write three natural opening lines in English using the '+a[1]+' approach. Follow each with one concrete sentence. Pattern: '+format(x)+' Draft: '+out.value+'\n'+a[6]+' Don’t invent results, numbers or personal experience. Ask about any missing bracketed details first.'))
 }
@@ -165,13 +169,89 @@ $('#guide').onclick=()=>show('<div class="head"><h2>'+tr('使用指南','How to 
  ].map(r=>'<h4>'+r[L]+'</h4><p class="note">'+r[L+2]+'</p>').join(''),tr('使用指南','How to use'))
 $('#modal').onclick=e=>{if(e.target===$('#modal'))$('#modal').close()}
 $('#modal').onclose=()=>{if(location.hash.startsWith('#hook-'))history.replaceState(null,'',location.href.split('#')[0]);document.body.append($('#toast'));$('#toast').textContent=''}
-document.onkeydown=e=>{if(!$('#modal').open&&e.key==='/'&&!e.metaKey&&!e.ctrlKey&&e.target!==$('#search')){e.preventDefault();$('#search').focus()}}
-setup()
+document.onkeydown=e=>{if(!$('#welcome').open&&!$('#modal').open&&e.key==='/'&&!e.metaKey&&!e.ctrlKey&&e.target!==$('#search')){e.preventDefault();$('#search').focus()}}
 
-function linkedHook(){
- const target=location.hash.match(/^#hook-(\d+)-(en|zh)$/)
- if(!target||!hooks[Number(target[1])-1])return
- L=target[2]==='en'?1:0;setup();openHook(hooks[Number(target[1])-1])
+// Voluntary support. No credentials, tracking or draft text are sent to X.
+const supportSheet=$('#welcome')
+const profileURL='https://x.com/JadysFoo'
+const projectURL='https://jadysfoo.github.io/jadys-hooks/'
+const xMark='<svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M18.9 2H22l-7.4 8.5L23.3 22h-6.8l-5.3-7-6.1 7H2l7.7-8.8L1.4 2h7l4.8 6.4zm-1.3 18h1.9L7.3 3.9H5.2z"/></svg>'
+const shareMark='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4m-6.8 7 6.8 4"/></svg>'
+const temporaryKey='jh.supportSkipped'
+let noInvites=get('noInvites',false), copiedOnce=get('copyInviteSeen',false)
+function skipped(){
+ try{return sessionStorage.getItem(temporaryKey)==='yes'}catch{return false}
 }
+function setSupportLabels(){
+ $('#welcome-title').textContent=tr('喜欢 Jadys Hooks 吗？','Enjoying Jadys Hooks?')
+ $('#welcome-desc').textContent=tr('250 个中英文钩子模板，永久免费使用。如果这个项目对你有帮助，可以通过以下方式支持我。','All 250 bilingual templates are free to use, always. If you find them helpful, here are two ways to support my work.')
+ $('#follow-title').innerHTML='<b>01</b>'+tr('关注我的 X','Follow me on X')
+ $('#share-title').innerHTML='<b>02</b>'+tr('分享这个项目','Share this project')
+ $('#follow-detail').textContent=tr('持续获取免费工具、AI 实战案例和开源项目。','Get free tools, practical AI examples and open-source projects.')
+ $('#share-detail').textContent=tr('让更多内容创作者发现这个免费工具。','Help other creators find this free tool.')
+ $('#follow-link').href=profileURL
+ $('#follow-link').innerHTML=xMark+tr('关注作者','Follow Jadys')
+ const intent=new URL('https://x.com/intent/tweet')
+ intent.searchParams.set('text',tr('写推文时，第一句不知道怎么开头？试试 Jadys Hooks。250 个中英文钩子模板，附改写示例，还能直接填空。','Stuck on the first line? Try Jadys Hooks. Explore 250 free templates in English and Chinese with examples you can adapt.'))
+ intent.searchParams.set('url',projectURL)
+ $('#share-link').href=intent.href
+ $('#share-link').innerHTML=shareMark+tr('分享到 X','Share on X')
+ $('#begin').textContent=tr('开始使用 Jadys Hooks','Start using Jadys Hooks')
+ $('#skip').textContent=tr('暂时跳过','Skip for now')
+ $('#hide-support').textContent=tr('不再提示','Don’t show again')
+ $('#support-lang').innerHTML=$('#lang').innerHTML
+ label($('#support-lang'),$('#lang').title)
+ $('#support-theme').innerHTML=$('#theme').innerHTML
+ label($('#support-theme'),$('#theme').title)
+ $('#support-close').innerHTML=icon('close')
+ label($('#support-close'),tr('关闭','Close'))
+}
+function firstCopyInvite(){
+ if(noInvites||copiedOnce||get('noInvites',false)||get('copyInviteSeen',false))return false
+ clearTimeout(timer);$('#toast').textContent=''
+ copiedOnce=true
+ put('copyInviteSeen',true)
+ const box=document.createElement('aside')
+ box.className='copy-invite'
+ box.innerHTML='<div role="status"><strong>'+tr('文案已复制成功！','Your hook is copied!')+'</strong><p>'+tr('如果这个工具帮到了你，欢迎关注我的 X。我会持续分享自己开发的免费工具和 AI 实战案例。','If this helped, follow me on X for free tools I build and practical AI examples.')+'</p></div><div class="invite-actions"><a class="social-link follow" target="_blank" rel="noopener noreferrer" href="'+profileURL+'">'+xMark+tr('关注 Jadys','Follow Jadys')+'</a><button>'+tr('继续使用','Keep writing')+'</button></div>'
+ $('#panel').append(box)
+ box.querySelector('button').onclick=()=>{box.remove();$('#take').focus({preventScroll:true})}
+ box.scrollIntoView({block:'nearest'})
+ return true
+}
+function sharedHook(){
+ const target=location.hash.match(/^#hook-(\d+)-(en|zh)$/)
+ if(!target||!hooks[Number(target[1])-1])return null
+ return {item:hooks[Number(target[1])-1],lang:target[2]==='en'?1:0}
+}
+function linkedHook(){
+ const target=sharedHook()
+ if(!target||supportSheet.open)return
+ L=target.lang;setup();openHook(target.item)
+}
+function leaveSheet(mode){
+ if(mode==='never'){
+  noInvites=true
+  if(!put('noInvites',true))notify(tr('浏览器无法保存偏好，本页内不再提示。','Storage unavailable. Hidden for this page only.'))
+ }
+ if(mode==='begin')put('welcomeDone',true)
+ try{sessionStorage.setItem(temporaryKey,'yes')}catch{}
+ supportSheet.close()
+ const target=sharedHook()
+ if(target)openHook(target.item)
+}
+$('#support-lang').onclick=()=>{L=1-L;put('lang',L);setup();setSupportLabels()}
+$('#support-theme').onclick=()=>{dark=!dark;put('dark',dark);drawTheme();setSupportLabels()}
+$('#begin').onclick=()=>leaveSheet('begin')
+$('#hide-support').onclick=()=>leaveSheet('never')
+$('#skip').onclick=$('#support-close').onclick=()=>leaveSheet('skip')
+supportSheet.oncancel=e=>{e.preventDefault();leaveSheet('skip')}
+supportSheet.onclick=e=>{if(e.target===supportSheet && e.clientY<supportSheet.getBoundingClientRect().top)leaveSheet('skip')}
 window.addEventListener('hashchange',linkedHook)
-linkedHook()
+const initialHook=sharedHook()
+if(initialHook)L=initialHook.lang
+setup()
+if(!noInvites&&!get('welcomeDone',false)&&!skipped()){
+ setSupportLabels()
+ supportSheet.showModal()
+}else if(initialHook)openHook(initialHook.item)

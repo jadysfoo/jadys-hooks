@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Jadys Hooks · 250 个中英文文案钩子模板</title>
 <meta name="description" content="250 个中英文开头模板，10 类写法与 25 个话题。查看实例、在线填空、收藏和复制，用于推文、文章和短视频。">
-<link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css">
-<script defer src="hooks.js"></script><script defer src="app.js"></script></head>
+<link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css?v=2">
+<script defer src="hooks.js"></script><script defer src="app.js?v=2"></script></head>
 <body><header><div class="wrap bar">
 <a href="./" class="brand"><img src="mark.svg" width="36" height="36" alt="">Jadys Hooks</a>
 <nav><button id="home"></button><button id="favorites"></button><button id="guide"></button></nav>
@@ -25,6 +25,30 @@
 <footer><b>Jadys Hooks</b><span id="foot"></span><a href="https://github.com/jadysfoo/jadys-hooks" rel="noopener" target="_blank">GitHub</a></footer>
 </main>
 <dialog id="modal"><div id="panel"></div></dialog>
+<dialog id="welcome" aria-labelledby="welcome-title" aria-describedby="welcome-desc">
+  <div class="wrap support-inner">
+    <div class="support-top">
+      <h2 id="welcome-title"></h2>
+      <div class="tools">
+        <button id="support-lang"></button><button class="square" id="support-theme"></button>
+        <button class="square" id="support-close"></button>
+      </div>
+    </div>
+    <p id="welcome-desc"></p>
+    <div class="support-steps">
+      <section><div class="support-text"><h3 id="follow-title"></h3><p id="follow-detail"></p></div>
+        <a class="social-link follow" id="follow-link" target="_blank" rel="noopener noreferrer"></a>
+      </section>
+      <section><div class="support-text"><h3 id="share-title"></h3><p id="share-detail"></p></div>
+        <a class="social-link" id="share-link" target="_blank" rel="noopener noreferrer"></a>
+      </section>
+    </div>
+    <div class="support-bottom">
+      <button class="yellow" id="begin" autofocus></button>
+      <div class="row"><button id="skip"></button><span aria-hidden="true">·</span><button id="hide-support"></button></div>
+    </div>
+  </div>
+</dialog>
 <div id="toast" role="status"></div>
 <noscript>请开启 JavaScript 以使用模板库。Please enable JavaScript.</noscript>
 </body></html>
