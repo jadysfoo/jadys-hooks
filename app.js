@@ -56,8 +56,8 @@ function drawTheme(){
 }
 function nav(){
  $('#home').textContent=tr('模板库','Library')
- $('#favorites').innerHTML=icon('logo')+tr('我的收藏','Saved')+(saved.size?' '+saved.size:'')
- $('#guide').textContent=tr('使用指南','How to use')
+ $('#favorites').innerHTML=icon('logo')+tr('我的收藏','Saved')+(saved.size?'<span class="saved-count">'+saved.size+'</span>':'')
+ $('#guide').innerHTML='<span class="guide-full">'+tr('使用指南','How to use')+'</span><span class="guide-short">'+tr('指南','Guide')+'</span>'
  $('#favorites').classList.toggle('on',fav);$('#home').classList.toggle('on',!fav)
 }
 function setup(){
@@ -78,7 +78,7 @@ function setup(){
  $('#tiles').innerHTML=icon('grid');$('#list').innerHTML=icon('list')
  label($('#tiles'),tr('卡片视图','Grid view'));label($('#list'),tr('列表视图','List view'))
  $('#foot').textContent=tr('示例用于写作练习，发布时请换成真实经历。','Examples are illustrative. Use your own facts when publishing.')
- drawTheme();draw()
+ setSocialLinks();drawTheme();draw()
 }
 const priority=[1,101,51,126,26,76,151,176,201,226]
 const ordered=[...priority.map(id=>hooks[id-1]),...Array.from({length:240},(_,i)=>hooks[i%10*25+1+Math.floor(i/10)])]
@@ -182,19 +182,25 @@ let noInvites=get('noInvites',false), copiedOnce=get('copyInviteSeen',false)
 function skipped(){
  try{return sessionStorage.getItem(temporaryKey)==='yes'}catch{return false}
 }
+function setSocialLinks(){
+ const intro=tr('写推文时，第一句不知道怎么开头？试试 Jadys Hooks。250 个中英文钩子模板，附改写示例，还能直接填空。','Stuck on the first line? Try Jadys Hooks. Explore 250 free templates in English and Chinese with examples you can adapt.')
+ // Keep the project address inside the editable post on every client.
+ const shareURL='https://x.com/intent/tweet?text='+encodeURIComponent(intro+'\n\n'+projectURL)
+ $('#nav-share').innerHTML=shareMark
+ label($('#nav-share'),tr('分享到 X','Share on X'))
+ $('#nav-share').href=$('#share-link').href=shareURL
+ $('#nav-profile').innerHTML=xMark+'<span>@JadysFoo</span>'
+ label($('#nav-profile'),'X @JadysFoo')
+ $('#nav-profile').href=$('#follow-handle').href=$('#follow-link').href=profileURL
+}
 function setSupportLabels(){
  $('#welcome-title').textContent=tr('喜欢 Jadys Hooks 吗？','Enjoying Jadys Hooks?')
  $('#welcome-desc').textContent=tr('250 个中英文钩子模板，永久免费使用。如果这个项目对你有帮助，可以通过以下方式支持我。','All 250 bilingual templates are free to use, always. If you find them helpful, here are two ways to support my work.')
- $('#follow-title').innerHTML='<b>01</b>'+tr('关注我的 X','Follow me on X')
+ $('#follow-caption').textContent=tr('关注我的 X','Follow me on X')
  $('#share-title').innerHTML='<b>02</b>'+tr('分享这个项目','Share this project')
  $('#follow-detail').textContent=tr('持续获取免费工具、AI 实战案例和开源项目。','Get free tools, practical AI examples and open-source projects.')
  $('#share-detail').textContent=tr('让更多内容创作者发现这个免费工具。','Help other creators find this free tool.')
- $('#follow-link').href=profileURL
  $('#follow-link').innerHTML=xMark+tr('关注作者','Follow Jadys')
- const intent=new URL('https://x.com/intent/tweet')
- intent.searchParams.set('text',tr('写推文时，第一句不知道怎么开头？试试 Jadys Hooks。250 个中英文钩子模板，附改写示例，还能直接填空。','Stuck on the first line? Try Jadys Hooks. Explore 250 free templates in English and Chinese with examples you can adapt.'))
- intent.searchParams.set('url',projectURL)
- $('#share-link').href=intent.href
  $('#share-link').innerHTML=shareMark+tr('分享到 X','Share on X')
  $('#begin').textContent=tr('开始使用 Jadys Hooks','Start using Jadys Hooks')
  $('#skip').textContent=tr('暂时跳过','Skip for now')
